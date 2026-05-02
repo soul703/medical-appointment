@@ -1,0 +1,1459 @@
+{
+	"info": {
+		"name": "Medical Appointment API",
+		"description": "Full API test collection for PRJ321x Medical Appointment System.\n\n**Test Flow:**\n1. Register patient → Login patient → Book appointment\n2. Login doctor → Confirm → Create medical record → Send email\n3. Login admin → Manage users, view appointments\n\n**Auto-token:** Login requests auto-save token to collection variable `{{token}}`.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{ "key": "baseUrl", "value": "http://localhost:8080" },
+		{ "key": "token", "value": "" },
+		{ "key": "patientToken", "value": "" },
+		{ "key": "doctorToken", "value": "" },
+		{ "key": "adminToken", "value": "" },
+		{ "key": "appointmentId", "value": "" },
+		{ "key": "medicalRecordId", "value": "" },
+		{ "key": "doctorId", "value": "" },
+		{ "key": "patientId", "value": "" },
+		{ "key": "resetToken", "value": "" }
+	],
+	"item": [
+		{
+			"name": "01. Auth",
+			"description": "Authentication & Authorization endpoints",
+			"item": [
+				{
+					"name": "01.1 Register Patient",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 201', () => pm.response.to.have.status(201));",
+									"pm.test('Register success', () => {",
+									"    pm.expect(res.code).to.eql('REGISTER_SUCCESS');",
+									"    pm.expect(res.data).to.have.property('id');",
+									"});",
+									"if (res.data && res.data.id) {",
+									"    pm.collectionVariables.set('patientId', res.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"testpatient@medical.com\",\n    \"password\": \"Test@1234\",\n    \"confirmPassword\": \"Test@1234\",\n    \"fullName\": \"Nguyen Van Test\",\n    \"phone\": \"0901234567\",\n    \"dateOfBirth\": \"1995-06-15\",\n    \"gender\": \"MALE\",\n    \"address\": \"123 Le Loi, Quan 1, TPHCM\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+					}
+				},
+				{
+					"name": "01.2 Register - confirmPassword mismatch (expect 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 400', () => pm.response.to.have.status(400));",
+									"const res = pm.response.json();",
+									"pm.test('Password mismatch error', () => {",
+									"    pm.expect(res.success).to.be.false;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"mismatch@medical.com\",\n    \"password\": \"Test@1234\",\n    \"confirmPassword\": \"WrongPass1\",\n    \"fullName\": \"Test Mismatch\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+					}
+				},
+				{
+					"name": "01.3 Login as Patient",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"pm.test('Login success', () => {",
+									"    pm.expect(res.code).to.eql('LOGIN_SUCCESS');",
+									"    pm.expect(res.data).to.have.property('token');",
+									"});",
+									"if (res.data && res.data.token) {",
+									"    pm.collectionVariables.set('token', res.data.token);",
+									"    pm.collectionVariables.set('patientToken', res.data.token);",
+									"}",
+									"if (res.data && res.data.userId) {",
+									"    pm.collectionVariables.set('patientId', res.data.userId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"patient1@medical.com\",\n    \"password\": \"Admin@123\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+					}
+				},
+				{
+					"name": "01.4 Login as Doctor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"pm.test('Login success', () => {",
+									"    pm.expect(res.code).to.eql('LOGIN_SUCCESS');",
+									"});",
+									"if (res.data && res.data.token) {",
+									"    pm.collectionVariables.set('token', res.data.token);",
+									"    pm.collectionVariables.set('doctorToken', res.data.token);",
+									"}",
+									"if (res.data && res.data.userId) {",
+									"    pm.collectionVariables.set('doctorId', res.data.userId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"doctor1@medical.com\",\n    \"password\": \"Admin@123\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+					}
+				},
+				{
+					"name": "01.5 Login as Admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"pm.test('Login success', () => {",
+									"    pm.expect(res.code).to.eql('LOGIN_SUCCESS');",
+									"});",
+									"if (res.data && res.data.token) {",
+									"    pm.collectionVariables.set('token', res.data.token);",
+									"    pm.collectionVariables.set('adminToken', res.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@medical.com\",\n    \"password\": \"Admin@123\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+					}
+				},
+				{
+					"name": "01.6 Forgot Password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"pm.test('Reset token sent', () => {",
+									"    pm.expect(res.code).to.eql('RESET_TOKEN_SENT');",
+									"});",
+									"if (res.data && res.data.resetToken) {",
+									"    pm.collectionVariables.set('resetToken', res.data.resetToken);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"patient1@medical.com\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["api", "auth", "forgot-password"] }
+					}
+				},
+				{
+					"name": "01.7 Reset Password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"pm.test('Password reset', () => {",
+									"    pm.expect(res.code).to.eql('PASSWORD_RESET');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"token\": \"{{resetToken}}\",\n    \"newPassword\": \"NewPass@123\",\n    \"confirmNewPassword\": \"NewPass@123\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/auth/reset-password", "host": ["{{baseUrl}}"], "path": ["api", "auth", "reset-password"] }
+					}
+				},
+				{
+					"name": "01.8 Logout",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Logout success', () => {",
+									"    pm.expect(res.code).to.eql('LOGOUT_SUCCESS');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{token}}" }
+						],
+						"url": { "raw": "{{baseUrl}}/api/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "auth", "logout"] }
+					}
+				}
+			]
+		},
+		{
+			"name": "02. Public - Doctors & Specialties",
+			"description": "Public endpoints (no auth required)",
+			"item": [
+				{
+					"name": "02.1 Search Doctors (all)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has doctor list', () => {",
+									"    pm.expect(res.data).to.have.property('content');",
+									"    pm.expect(res.data.content).to.be.an('array');",
+									"});",
+									"if (res.data.content && res.data.content.length > 0) {",
+									"    pm.collectionVariables.set('doctorId', res.data.content[0].id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": { "raw": "{{baseUrl}}/api/doctors?page=0&size=10", "host": ["{{baseUrl}}"], "path": ["api", "doctors"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }] }
+					}
+				},
+				{
+					"name": "02.2 Search Doctors (by specialty)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors?specialtyId=1&page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors"],
+							"query": [
+								{ "key": "specialtyId", "value": "1" },
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "10" }
+							]
+						}
+					}
+				},
+				{
+					"name": "02.3 Search Doctors (advanced: region + price)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors?region=Hà Nội&minPrice=200000&maxPrice=500000&page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors"],
+							"query": [
+								{ "key": "region", "value": "Hà Nội" },
+								{ "key": "minPrice", "value": "200000" },
+								{ "key": "maxPrice", "value": "500000" },
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "10" }
+							]
+						}
+					}
+				},
+				{
+					"name": "02.4 Search Doctors (by facility)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors?facilityId=1&page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors"],
+							"query": [
+								{ "key": "facilityId", "value": "1" },
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "10" }
+							]
+						}
+					}
+				},
+				{
+					"name": "02.5 Search Doctors (by keyword)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors?keyword=Bác sĩ 1&page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors"],
+							"query": [
+								{ "key": "keyword", "value": "Bác sĩ 1" },
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "10" }
+							]
+						}
+					}
+				},
+				{
+					"name": "02.6 Get Doctor Detail",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has doctor detail', () => {",
+									"    pm.expect(res.data).to.have.property('id');",
+									"    pm.expect(res.data).to.have.property('fullName');",
+									"    pm.expect(res.data).to.have.property('specialtyName');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": { "raw": "{{baseUrl}}/api/doctors/{{doctorId}}", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "{{doctorId}}"] }
+					}
+				},
+				{
+					"name": "02.7 Get Available Slots",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has slots array', () => {",
+									"    pm.expect(res.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors/{{doctorId}}/available-slots?date=2026-05-15",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors", "{{doctorId}}", "available-slots"],
+							"query": [{ "key": "date", "value": "2026-05-15" }]
+						}
+					}
+				},
+				{
+					"name": "02.8 Get All Specialties",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has specialties', () => {",
+									"    pm.expect(res.data).to.be.an('array').that.is.not.empty;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": { "raw": "{{baseUrl}}/api/specialties", "host": ["{{baseUrl}}"], "path": ["api", "specialties"] }
+					}
+				},
+				{
+					"name": "02.9 Get Featured Specialties",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has featured specialties', () => {",
+									"    pm.expect(res.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/api/specialties/featured?limit=5",
+							"host": ["{{baseUrl}}"], "path": ["api", "specialties", "featured"],
+							"query": [{ "key": "limit", "value": "5" }]
+						}
+					}
+				},
+				{
+					"name": "02.10 Get All Facilities",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has facilities', () => {",
+									"    pm.expect(res.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": { "raw": "{{baseUrl}}/api/facilities", "host": ["{{baseUrl}}"], "path": ["api", "facilities"] }
+					}
+				},
+				{
+					"name": "02.11 Get Featured Facilities",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has featured facilities', () => {",
+									"    pm.expect(res.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"url": { "raw": "{{baseUrl}}/api/facilities/featured", "host": ["{{baseUrl}}"], "path": ["api", "facilities", "featured"] }
+					}
+				}
+			]
+		},
+		{
+			"name": "03. Patient",
+			"description": "Patient-only endpoints (use patientToken)",
+			"item": [
+				{
+					"name": "03.1 Get My Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has patient profile', () => {",
+									"    pm.expect(res.data).to.have.property('fullName');",
+									"    pm.expect(res.data).to.have.property('email');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/patients/me", "host": ["{{baseUrl}}"], "path": ["api", "patients", "me"] }
+					}
+				},
+				{
+					"name": "03.2 Update My Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Profile updated', () => {",
+									"    pm.expect(res.data.phone).to.eql('0912345678');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{patientToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"fullName\": \"Bệnh nhân 1 Updated\",\n    \"phone\": \"0912345678\",\n    \"dateOfBirth\": \"1995-03-20\",\n    \"gender\": \"FEMALE\",\n    \"address\": \"456 Nguyen Hue, Quan 1, TPHCM\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/patients/me", "host": ["{{baseUrl}}"], "path": ["api", "patients", "me"] }
+					}
+				},
+				{
+					"name": "03.3 Create Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 201', () => pm.response.to.have.status(201));",
+									"pm.test('Appointment created', () => {",
+									"    pm.expect(res.code).to.eql('APPOINTMENT_CREATED');",
+									"    pm.expect(res.data).to.have.property('id');",
+									"    pm.expect(res.data).to.have.property('consultationFee');",
+									"    pm.expect(res.data).to.have.property('appointmentCode');",
+									"});",
+									"if (res.data && res.data.id) {",
+									"    pm.collectionVariables.set('appointmentId', res.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{patientToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"doctorId\": {{doctorId}},\n    \"appointmentDate\": \"2026-05-15\",\n    \"timeSlot\": \"SLOT_09_10\",\n    \"symptoms\": \"Đau đầu, chóng mặt, mệt mỏi kéo dài 3 ngày\",\n    \"note\": \"Dị ứng Penicillin\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/appointments", "host": ["{{baseUrl}}"], "path": ["api", "appointments"] }
+					}
+				},
+				{
+					"name": "03.4 Get My Appointments",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has appointments', () => {",
+									"    pm.expect(res.data).to.have.property('content');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/patients/me/appointments?page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "patients", "me", "appointments"],
+							"query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+						}
+					}
+				},
+				{
+					"name": "03.5 Get Appointment Detail",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has appointment detail', () => {",
+									"    pm.expect(res.data).to.have.property('appointment');",
+									"    pm.expect(res.data).to.have.property('patient');",
+									"    pm.expect(res.data).to.have.property('doctor');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}"] }
+					}
+				},
+				{
+					"name": "03.6 Get My Medical Records",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has records array', () => {",
+									"    pm.expect(res.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/patients/me/medical-records", "host": ["{{baseUrl}}"], "path": ["api", "patients", "me", "medical-records"] }
+					}
+				},
+				{
+					"name": "03.7 Download PDF (Patient)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"pm.test('Content-Type is PDF', () => {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+									"});",
+									"pm.test('Has Content-Disposition', () => {",
+									"    pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/patients/me/medical-records/{{medicalRecordId}}/pdf", "host": ["{{baseUrl}}"], "path": ["api", "patients", "me", "medical-records", "{{medicalRecordId}}", "pdf"] }
+					}
+				},
+				{
+					"name": "03.8 Cancel Appointment (by Patient)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Appointment cancelled', () => {",
+									"    pm.expect(res.code).to.eql('APPOINTMENT_CANCELLED');",
+									"    pm.expect(res.data.status).to.eql('CANCELLED');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{patientToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Tôi bận việc đột xuất không thể đến khám\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}", "cancel"] }
+					}
+				}
+			]
+		},
+		{
+			"name": "04. Doctor",
+			"description": "Doctor-only endpoints (use doctorToken)",
+			"item": [
+				{
+					"name": "04.1 Get My Profile (Doctor)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has doctor profile', () => {",
+									"    pm.expect(res.data).to.have.property('fullName');",
+									"    pm.expect(res.data).to.have.property('specialtyName');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/doctors/me/profile", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "profile"] }
+					}
+				},
+				{
+					"name": "04.2 Get My Appointments (Doctor - all)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has appointments page', () => {",
+									"    pm.expect(res.data).to.have.property('content');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors/me/appointments?page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "appointments"],
+							"query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+						}
+					}
+				},
+				{
+					"name": "04.3 Get My Appointments (Doctor - PENDING only)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('All PENDING', () => {",
+									"    if (res.data.content.length > 0) {",
+									"        res.data.content.forEach(a => pm.expect(a.status).to.eql('PENDING'));",
+									"    }",
+									"});",
+									"// Save first pending appointment for confirm flow",
+									"if (res.data.content && res.data.content.length > 0) {",
+									"    pm.collectionVariables.set('appointmentId', res.data.content[0].id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors/me/appointments?status=PENDING&page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "appointments"],
+							"query": [
+								{ "key": "status", "value": "PENDING" },
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "10" }
+							]
+						}
+					}
+				},
+				{
+					"name": "04.4 Confirm Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Appointment confirmed', () => {",
+									"    pm.expect(res.code).to.eql('APPOINTMENT_CONFIRMED');",
+									"    pm.expect(res.data.status).to.eql('CONFIRMED');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/confirm", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}", "confirm"] }
+					}
+				},
+				{
+					"name": "04.5 Cancel Appointment (by Doctor)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200 or 409', () => {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 409]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Bác sĩ có lịch bận đột xuất\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}", "cancel"] }
+					}
+				},
+				{
+					"name": "04.6 Get My Patients",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has patients page', () => {",
+									"    pm.expect(res.data).to.have.property('content');",
+									"});",
+									"pm.test('Patient has diagnosis fields', () => {",
+									"    if (res.data.content && res.data.content.length > 0) {",
+									"        const p = res.data.content[0];",
+									"        pm.expect(p).to.have.property('latestDiagnosis');",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/doctors/me/patients?page=0&size=10",
+							"host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "patients"],
+							"query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+						}
+					}
+				},
+				{
+					"name": "04.7 Create Medical Record",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 201', () => pm.response.to.have.status(201));",
+									"pm.test('Medical record created', () => {",
+									"    pm.expect(res.code).to.eql('MEDICAL_RECORD_CREATED');",
+									"    pm.expect(res.data).to.have.property('id');",
+									"    pm.expect(res.data).to.have.property('diagnosis');",
+									"});",
+									"if (res.data && res.data.id) {",
+									"    pm.collectionVariables.set('medicalRecordId', res.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"appointmentId\": {{appointmentId}},\n    \"diagnosis\": \"Đau nửa đầu migraine - mức độ trung bình\",\n    \"prescription\": \"1. Paracetamol 500mg - 2 viên/ngày (sau ăn)\\n2. Vitamin B12 - 1 viên/ngày\\n3. Nghỉ ngơi, tránh stress\",\n    \"doctorNote\": \"Bệnh nhân cần tái khám sau 2 tuần. Nếu triệu chứng không giảm, cần chụp MRI não.\",\n    \"followUpDate\": \"2026-05-29\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/doctors/me/medical-records", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "medical-records"] }
+					}
+				},
+				{
+					"name": "04.8 Send Medical Record Email (PDF)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Email sent', () => {",
+									"    pm.expect(res.code).to.eql('EMAIL_SENT');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"recipientEmail\": \"patient1@medical.com\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/doctors/me/medical-records/{{medicalRecordId}}/send-email", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "medical-records", "{{medicalRecordId}}", "send-email"] }
+					}
+				},
+				{
+					"name": "04.9 Download PDF (Doctor)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"pm.test('Content-Type is PDF', () => {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+									"});",
+									"pm.test('Has Content-Disposition', () => {",
+									"    pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/doctors/me/medical-records/{{medicalRecordId}}/pdf", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "medical-records", "{{medicalRecordId}}", "pdf"] }
+					}
+				}
+			]
+		},
+		{
+			"name": "05. Admin",
+			"description": "Admin-only endpoints (use adminToken)",
+			"item": [
+				{
+					"name": "05.1 Get All Users",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has user list', () => {",
+									"    pm.expect(res.data).to.have.property('content');",
+									"    pm.expect(res.data.content).to.be.an('array').that.is.not.empty;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/users?page=0&size=20",
+							"host": ["{{baseUrl}}"], "path": ["api", "admin", "users"],
+							"query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }]
+						}
+					}
+				},
+				{
+					"name": "05.2 Get Users (filter DOCTOR)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('All doctors', () => {",
+									"    res.data.content.forEach(u => pm.expect(u.role).to.eql('DOCTOR'));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/users?role=DOCTOR&page=0&size=20",
+							"host": ["{{baseUrl}}"], "path": ["api", "admin", "users"],
+							"query": [
+								{ "key": "role", "value": "DOCTOR" },
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "20" }
+							]
+						}
+					}
+				},
+				{
+					"name": "05.3 Get Users (filter PATIENT + ACTIVE)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/users?role=PATIENT&status=ACTIVE&page=0&size=20",
+							"host": ["{{baseUrl}}"], "path": ["api", "admin", "users"],
+							"query": [
+								{ "key": "role", "value": "PATIENT" },
+								{ "key": "status", "value": "ACTIVE" },
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "20" }
+							]
+						}
+					}
+				},
+				{
+					"name": "05.4 Create Doctor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Status 201', () => pm.response.to.have.status(201));",
+									"pm.test('Doctor created', () => {",
+									"    pm.expect(res.code).to.eql('DOCTOR_CREATED');",
+									"    pm.expect(res.data).to.have.property('doctorId');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{adminToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"newdoctor@medical.com\",\n    \"password\": \"Doctor@123\",\n    \"fullName\": \"BS. Trần Văn Mới\",\n    \"specialtyId\": 1,\n    \"phone\": \"0987654321\",\n    \"experienceYears\": 10,\n    \"biography\": \"Tốt nghiệp ĐH Y Hà Nội, chuyên gia tim mạch 10 năm kinh nghiệm\",\n    \"consultationFee\": 500000,\n    \"trainingProcess\": \"2010-2016: ĐH Y Hà Nội\\n2016-2019: Nội trú BV Bạch Mai\\n2019-2021: Nghiên cứu sinh tại Nhật Bản\",\n    \"achievements\": \"Giải nhất Hội nghị Tim mạch toàn quốc 2022\\nCông bố 5 bài báo quốc tế\",\n    \"managedSpecialties\": \"Tim mạch can thiệp, Siêu âm tim\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/admin/doctors", "host": ["{{baseUrl}}"], "path": ["api", "admin", "doctors"] }
+					}
+				},
+				{
+					"name": "05.5 Lock User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('User locked', () => {",
+									"    pm.expect(res.code).to.eql('USER_LOCKED');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{adminToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Vi phạm quy định sử dụng hệ thống: đặt lịch giả nhiều lần\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/admin/users/{{patientId}}/lock", "host": ["{{baseUrl}}"], "path": ["api", "admin", "users", "{{patientId}}", "lock"] }
+					}
+				},
+				{
+					"name": "05.6 Unlock User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('User unlocked', () => {",
+									"    pm.expect(res.code).to.eql('USER_UNLOCKED');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/admin/users/{{patientId}}/unlock", "host": ["{{baseUrl}}"], "path": ["api", "admin", "users", "{{patientId}}", "unlock"] }
+					}
+				},
+				{
+					"name": "05.7 Get Patient Appointments (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has appointments page', () => {",
+									"    pm.expect(res.data).to.have.property('content');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/patients/{{patientId}}/appointments?page=0&size=20",
+							"host": ["{{baseUrl}}"], "path": ["api", "admin", "patients", "{{patientId}}", "appointments"],
+							"query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }]
+						}
+					}
+				},
+				{
+					"name": "05.8 Get Doctor Appointments (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has appointments page', () => {",
+									"    pm.expect(res.data).to.have.property('content');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/doctors/{{doctorId}}/appointments?page=0&size=20",
+							"host": ["{{baseUrl}}"], "path": ["api", "admin", "doctors", "{{doctorId}}", "appointments"],
+							"query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "06. Full Flow Test",
+			"description": "Run these in order to test the complete appointment lifecycle:\nPatient login → Book → Doctor login → Confirm → Create record → Send email",
+			"item": [
+				{
+					"name": "Step 1: Login Patient",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Login OK', () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set('patientToken', res.data.token);",
+									"pm.collectionVariables.set('patientId', res.data.userId);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{\n    \"email\": \"patient1@medical.com\",\n    \"password\": \"Admin@123\"\n}" },
+						"url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+					}
+				},
+				{
+					"name": "Step 2: Book Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Booked', () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set('appointmentId', res.data.id);",
+									"pm.collectionVariables.set('doctorId', res.data.doctorId);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{patientToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"doctorId\": 2,\n    \"appointmentDate\": \"2026-05-20\",\n    \"timeSlot\": \"SLOT_10_11\",\n    \"symptoms\": \"Ho khan kéo dài 1 tuần, sốt nhẹ buổi chiều\",\n    \"note\": \"Đã uống thuốc ho nhưng không đỡ\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/appointments", "host": ["{{baseUrl}}"], "path": ["api", "appointments"] }
+					}
+				},
+				{
+					"name": "Step 3: Login Doctor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Login OK', () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set('doctorToken', res.data.token);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{\n    \"email\": \"doctor1@medical.com\",\n    \"password\": \"Admin@123\"\n}" },
+						"url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+					}
+				},
+				{
+					"name": "Step 4: Confirm Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Confirmed', () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(res.data.status).to.eql('CONFIRMED');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/confirm", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}", "confirm"] }
+					}
+				},
+				{
+					"name": "Step 5: Create Medical Record",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"pm.test('Record created', () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set('medicalRecordId', res.data.id);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"appointmentId\": {{appointmentId}},\n    \"diagnosis\": \"Viêm phế quản cấp\",\n    \"prescription\": \"1. Amoxicillin 500mg x 3 lần/ngày x 7 ngày\\n2. Bromhexin 8mg x 3 lần/ngày\\n3. Paracetamol 500mg khi sốt > 38.5°C\",\n    \"doctorNote\": \"Uống nhiều nước ấm, tránh đồ lạnh. Tái khám nếu không đỡ sau 5 ngày.\",\n    \"followUpDate\": \"2026-05-25\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/doctors/me/medical-records", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "medical-records"] }
+					}
+				},
+				{
+					"name": "Step 6: Send Email with PDF",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Email sent', () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().code).to.eql('EMAIL_SENT');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"recipientEmail\": \"patient1@medical.com\"\n}"
+						},
+						"url": { "raw": "{{baseUrl}}/api/doctors/me/medical-records/{{medicalRecordId}}/send-email", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "me", "medical-records", "{{medicalRecordId}}", "send-email"] }
+					}
+				},
+				{
+					"name": "Step 7: Patient views Medical Records",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test('Has completed record', () => {",
+									"    pm.expect(res.data).to.be.an('array').that.is.not.empty;",
+									"    pm.expect(res.data[0]).to.have.property('diagnosis');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+						"url": { "raw": "{{baseUrl}}/api/patients/me/medical-records", "host": ["{{baseUrl}}"], "path": ["api", "patients", "me", "medical-records"] }
+					}
+				}
+			]
+		}
+	]
+}

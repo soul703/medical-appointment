@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/medical_dev
+    username: dev
+    password: dev
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: create-drop
+
+jwt:
+  secret: VGhpc0lzTXlTdXBlclNlY3JldEtleUZvckpXVFNpZ25pbmdJbk1lZGljYWxBcHBEb05vdFVzZUluUHJvZHVjdGlvbg==
